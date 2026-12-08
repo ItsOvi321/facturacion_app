@@ -11,6 +11,7 @@ class RegistroScreen extends StatefulWidget {
 
 class _RegistroScreenState extends State<RegistroScreen> {
   final _nombreController = TextEditingController();
+  final _apellidoController = TextEditingController();
   final _correoController = TextEditingController();
   final _claveController = TextEditingController();
   bool _cargando = false;
@@ -21,6 +22,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
       _correoController.text.trim(),
       _claveController.text,
       _nombreController.text.trim(),
+      _apellidoController.text.trim(),
     );
     setState(() => _cargando = false);
 
@@ -82,7 +84,20 @@ class _RegistroScreenState extends State<RegistroScreen> {
                     TextField(
                       controller: _nombreController,
                       decoration: InputDecoration(
-                        labelText: 'Nombre completo',
+                        labelText: 'Nombre',
+                        prefixIcon: const Icon(Icons.person_outline),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _apellidoController,
+                      decoration: InputDecoration(
+                        labelText: 'Apellido',
                         prefixIcon: const Icon(Icons.person_outline),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),

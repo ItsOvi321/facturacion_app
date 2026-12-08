@@ -1,16 +1,19 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../utils/session_manager.dart';
+import '../models/cliente.dart';
+import '../models/producto.dart';
+import '../models/factura.dart';
 
 class ApiService {
-  // Matrícula del capitán del equipo
-  static const String matriculaCapitan = '2022-0122';
+  // Matrícula sin guion
+  static const String matriculaCapitan = '20220122';
   static const String baseUrl = 'https://factura.ia3x.com/apix';
 
-  // Login: devuelve el token si es exitoso, o null si falla
+  // ========== MÓDULO I: SESIÓN ==========
+
   static Future<String?> login(String correo, String clave) async {
     await SessionManager.saveMatricula(matriculaCapitan);
-
     final url = Uri.parse('$baseUrl/auth/login');
     final response = await http.post(
       url,
@@ -20,7 +23,6 @@ class ApiService {
       },
       body: jsonEncode({'correo': correo, 'clave': clave}),
     );
-
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       if (data['ok'] == true && data['token'] != null) {
@@ -32,11 +34,11 @@ class ApiService {
     return null;
   }
 
-  // Registro de usuario
   static Future<Map<String, dynamic>> registro(
     String correo,
     String clave,
     String nombre,
+    String apellido,
   ) async {
     final url = Uri.parse('$baseUrl/usuarios');
     final response = await http.post(
@@ -45,12 +47,16 @@ class ApiService {
         'Content-Type': 'application/json',
         'Authorization': matriculaCapitan,
       },
-      body: jsonEncode({'correo': correo, 'clave': clave, 'nombre': nombre}),
+      body: jsonEncode({
+        'correo': correo,
+        'clave': clave,
+        'nombre': nombre,
+        'apellido': apellido,
+      }),
     );
     return jsonDecode(response.body);
   }
 
-  // Recuperar clave (solicita clave temporal)
   static Future<Map<String, dynamic>> recuperarClave(String correo) async {
     final url = Uri.parse('$baseUrl/auth/reset');
     final response = await http.post(
@@ -64,7 +70,6 @@ class ApiService {
     return jsonDecode(response.body);
   }
 
-  // Cambiar clave (requiere token)
   static Future<Map<String, dynamic>> cambiarClave(
     String claveActual,
     String claveNueva,
@@ -82,7 +87,6 @@ class ApiService {
     return jsonDecode(response.body);
   }
 
-  // Logout
   static Future<void> logout() async {
     final url = Uri.parse('$baseUrl/auth/logout');
     final headers = await getAuthHeaders();
@@ -90,12 +94,93 @@ class ApiService {
     await SessionManager.clearSession();
   }
 
-  // Helper para futuras llamadas autenticadas
   static Future<Map<String, String>> getAuthHeaders() async {
     final token = await SessionManager.getToken();
     return {
       'Content-Type': 'application/json',
       'Authorization': token ?? matriculaCapitan,
     };
+  }
+
+  // ========== MÓDULO II: CLIENTES Y PRODUCTOS ==========
+
+  static Future<List<Cliente>> getClientes() async {
+    final url = Uri.parse('$baseUrl/clientes');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true && data['clientes'] != null) {
+        return (data['clientes'] as List)
+            .map((e) => Cliente.fromJson(e))
+            .toList();
+      }
+    }
+    return [];
+  }
+
+  static Future<List<Producto>> getProductos() async {
+    final url = Uri.parse('$baseUrl/productos');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true && data['productos'] != null) {
+        return (data['productos'] as List)
+            .map((e) => Producto.fromJson(e))
+            .toList();
+      }
+    }
+    return [];
+  }
+
+  // ========== MÓDULO III: FACTURAS ==========
+
+  static Future<Map<String, dynamic>> calcularFactura({
+    required String tipoEcf,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    final url = Uri.parse('$baseUrl/facturas/calcular');
+    final headers = await getAuthHeaders();
+    final response = await http.post(
+      url,
+      headers: headers,
+      body: jsonEncode({'tipo_ecf': tipoEcf, 'items': items}),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<Map<String, dynamic>> emitirFactura({
+    required String tipoEcf,
+    required double latitud,
+    required double longitud,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    final url = Uri.parse('$baseUrl/facturas');
+    final headers = await getAuthHeaders();
+    final response = await http.post(
+      url,
+      headers: headers,
+      body: jsonEncode({
+        'tipo_ecf': tipoEcf,
+        'latitud': latitud,
+        'longitud': longitud,
+        'items': items,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<Factura?> consultarEstadoFactura(String facturaId) async {
+    final url = Uri.parse('$baseUrl/facturas/$facturaId/estado');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true && data['factura'] != null) {
+        return Factura.fromJson(data['factura']);
+      }
+    }
+    return null;
   }
 }
