@@ -46,6 +46,17 @@ class _MisFacturasScreenState extends State<MisFacturasScreen> {
               itemCount: _facturas.length,
               itemBuilder: (context, index) {
                 final factura = _facturas[index];
+                // Color según el estado
+                Color chipColor = Colors.grey;
+                if (factura.estado.toLowerCase().contains('aceptado')) {
+                  chipColor = Colors.green;
+                } else if (factura.estado.toLowerCase().contains('enviado') ||
+                    factura.estado.toLowerCase().contains('pendiente')) {
+                  chipColor = Colors.orange;
+                } else if (factura.estado.toLowerCase().contains('rechazado')) {
+                  chipColor = Colors.red;
+                }
+
                 return Card(
                   elevation: 2,
                   child: ListTile(
@@ -56,13 +67,15 @@ class _MisFacturasScreenState extends State<MisFacturasScreen> {
                     ),
                     title: Text('Factura: ${factura.encf ?? factura.id}'),
                     subtitle: Text(
-                      'Cliente: ${factura.clienteNombre ?? "N/A"}\nTotal: RD\$ ${factura.total.toStringAsFixed(2)}',
+                      'Cliente: ${factura.clienteNombre ?? "Consumidor Final"}\nTotal: RD\$ ${factura.total.toStringAsFixed(2)}',
                     ),
                     trailing: Chip(
                       label: Text(factura.estado.toUpperCase()),
-                      backgroundColor: factura.esFinal
-                          ? Colors.green[100]
-                          : Colors.orange[100],
+                      backgroundColor: chipColor.withOpacity(0.2),
+                      labelStyle: TextStyle(
+                        color: chipColor,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     onTap: () {
                       Navigator.push(
@@ -71,7 +84,7 @@ class _MisFacturasScreenState extends State<MisFacturasScreen> {
                           builder: (_) =>
                               DetalleFacturaScreen(facturaId: factura.id),
                         ),
-                      ).then((_) => _cargarFacturas()); // Recargar al volver
+                      ).then((_) => _cargarFacturas());
                     },
                   ),
                 );

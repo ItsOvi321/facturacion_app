@@ -25,6 +25,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
 
   Future<void> _cargarDetalle() async {
     setState(() => _cargando = true);
+    // IMPORTANTE: Asegúrate de que getFacturaDetalle devuelva latitud/longitud
     final factura = await ApiService.getFacturaDetalle(widget.facturaId);
     setState(() {
       _factura = factura;
@@ -35,16 +36,42 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
   Future<void> _abrirPdf() async {
     if (_factura?.pdfUrl != null) {
       final url = Uri.parse(_factura!.pdfUrl!);
+      // Intentar abrir con la app externa
       if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se pudo abrir el PDF')),
+            const SnackBar(
+              content: Text(
+                'No se pudo abrir el PDF. El servidor requiere autenticación.',
+              ),
+            ),
           );
         }
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Esta factura aún no tiene PDF generado')),
+      );
+    }
+  }
+
+  Future<void> _abrirMapa() async {
+    if (_factura?.latitud != null && _factura?.longitud != null) {
+      final url = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=${_factura!.latitud},${_factura!.longitud}',
+      );
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo abrir el mapa')),
+          );
+        }
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Esta factura no tiene ubicación registrada'),
+        ),
       );
     }
   }
@@ -139,13 +166,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
                   SizedBox(
                     height: 50,
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Mapa en construcción...'),
-                          ),
-                        );
-                      },
+                      onPressed: _abrirMapa,
                       icon: const Icon(Icons.map),
                       label: const Text('Ver en Mapa'),
                     ),

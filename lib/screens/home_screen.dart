@@ -57,6 +57,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Función para navegar y recargar al volver
+  Future<void> _navegarYRecargar(Widget pantalla) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
+    _cargarEstadisticas(); // Recarga al volver
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -128,10 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
               title: const Text('Nueva Factura'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NuevaFacturaScreen()),
-                );
+                _navegarYRecargar(
+                  const NuevaFacturaScreen(),
+                ); // Recarga al volver
               },
             ),
             ListTile(
@@ -139,10 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
               title: const Text('Mis Facturas'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MisFacturasScreen()),
-                );
+                _navegarYRecargar(const MisFacturasScreen());
               },
             ),
             ListTile(
