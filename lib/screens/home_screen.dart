@@ -3,6 +3,9 @@ import '../api/api_service.dart';
 import 'login_screen.dart';
 import 'cambiar_clave_screen.dart';
 import 'nueva_factura_screen.dart';
+import 'mis_facturas_screen.dart';
+import 'clientes_screen.dart';
+import 'productos_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,6 +16,37 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final Color colorPrimario = const Color(0xFF1A237E);
+  bool _cargando = true;
+
+  double _totalFacturado = 0.0;
+  double _totalItbis = 0.0;
+  int _cantidadFacturas = 0;
+  int _cantidadClientes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarEstadisticas();
+  }
+
+  Future<void> _cargarEstadisticas() async {
+    setState(() => _cargando = true);
+    final stats = await ApiService.getEstadisticas();
+
+    if (stats != null && stats['totales'] != null) {
+      setState(() {
+        _totalFacturado =
+            (stats['totales']['total_facturado'] as num?)?.toDouble() ?? 0.0;
+        _totalItbis =
+            (stats['totales']['total_itbis'] as num?)?.toDouble() ?? 0.0;
+        _cantidadFacturas =
+            (stats['totales']['cantidad_facturas'] as num?)?.toInt() ?? 0;
+        _cantidadClientes =
+            (stats['totales']['cantidad_clientes'] as num?)?.toInt() ?? 0;
+      });
+    }
+    setState(() => _cargando = false);
+  }
 
   Future<void> _cerrarSesion(BuildContext context) async {
     await ApiService.logout();
@@ -32,6 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: colorPrimario,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
+            onPressed: _cargarEstadisticas,
+          ),
           IconButton(
             icon: const Icon(Icons.lock_reset),
             tooltip: 'Cambiar clave',
@@ -95,6 +134,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.list_alt),
+              title: const Text('Mis Facturas'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MisFacturasScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.people),
+              title: const Text('Clientes'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ClientesScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.inventory),
+              title: const Text('Productos'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProductosScreen()),
+                );
+              },
+            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
@@ -107,90 +179,95 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Hola, Oviel 👋',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: colorPrimario,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorPrimario.withOpacity(0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Column(
+      body: _cargando
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Facturado (neto)',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                  const Text(
+                    'Hola, Oviel 👋',
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    'RD\$ 0.00',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(height: 16),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: colorPrimario,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorPrimario.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Facturado (neto)',
+                          style: TextStyle(color: Colors.white70, fontSize: 14),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'RD\$ ${_totalFacturado.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'ITBIS RD\$ ${_totalItbis.toStringAsFixed(2)} • $_cantidadFacturas facturas',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    'ITBIS RD\$ 0.00 • 0 facturas • 0 notas de crédito',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  const SizedBox(height: 16),
+
+                  Row(
+                    children: [
+                      _buildStatCard('RD\$ 0.00', 'Promedio'),
+                      const SizedBox(width: 8),
+                      _buildStatCard('$_cantidadClientes', 'Clientes'),
+                      const SizedBox(width: 8),
+                      _buildStatCard('0', 'Productos'),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  const Text(
+                    'Últimos 14 días',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    height: 150,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'Gráfico (Próximamente)',
+                        style: TextStyle(color: Colors.grey[400]),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-
-            Row(
-              children: [
-                _buildStatCard('RD\$ 0.00', 'Promedio'),
-                const SizedBox(width: 8),
-                _buildStatCard('0', 'Clientes'),
-                const SizedBox(width: 8),
-                _buildStatCard('0', 'Productos'),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            const Text(
-              'Últimos 14 días',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              height: 150,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Center(
-                child: Text(
-                  'Gráfico (Próximamente)',
-                  style: TextStyle(color: Colors.grey[400]),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

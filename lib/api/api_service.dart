@@ -6,12 +6,10 @@ import '../models/producto.dart';
 import '../models/factura.dart';
 
 class ApiService {
-  // Matrícula sin guion
   static const String matriculaCapitan = '20220122';
   static const String baseUrl = 'https://factura.ia3x.com/apix';
 
   // ========== MÓDULO I: SESIÓN ==========
-
   static Future<String?> login(String correo, String clave) async {
     await SessionManager.saveMatricula(matriculaCapitan);
     final url = Uri.parse('$baseUrl/auth/login');
@@ -103,7 +101,6 @@ class ApiService {
   }
 
   // ========== MÓDULO II: CLIENTES Y PRODUCTOS ==========
-
   static Future<List<Cliente>> getClientes() async {
     final url = Uri.parse('$baseUrl/clientes');
     final headers = await getAuthHeaders();
@@ -134,8 +131,45 @@ class ApiService {
     return [];
   }
 
-  // ========== MÓDULO III: FACTURAS ==========
+  static Future<Map<String, dynamic>> crearCliente({
+    required String nombre,
+    required String rnc,
+    String? correo,
+  }) async {
+    final url = Uri.parse('$baseUrl/clientes');
+    final headers = await getAuthHeaders();
+    final response = await http.post(
+      url,
+      headers: headers,
+      body: jsonEncode({
+        'nombre': nombre,
+        'rnc': rnc,
+        if (correo != null && correo.isNotEmpty) 'correo': correo,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
 
+  static Future<Map<String, dynamic>> crearProducto({
+    required String nombre,
+    required double precio,
+    double tasaItbis = 18.0,
+  }) async {
+    final url = Uri.parse('$baseUrl/productos');
+    final headers = await getAuthHeaders();
+    final response = await http.post(
+      url,
+      headers: headers,
+      body: jsonEncode({
+        'nombre': nombre,
+        'precio': precio,
+        'tasa_itbis': tasaItbis,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
+
+  // ========== MÓDULO III: FACTURAS ==========
   static Future<Map<String, dynamic>> calcularFactura({
     required String tipoEcf,
     required List<Map<String, dynamic>> items,
@@ -179,6 +213,51 @@ class ApiService {
       final data = jsonDecode(response.body);
       if (data['ok'] == true && data['factura'] != null) {
         return Factura.fromJson(data['factura']);
+      }
+    }
+    return null;
+  }
+
+  // ========== MÓDULO IV: MIS FACTURAS ==========
+  static Future<List<Factura>> getFacturas() async {
+    final url = Uri.parse('$baseUrl/facturas');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true && data['facturas'] != null) {
+        return (data['facturas'] as List)
+            .map((e) => Factura.fromJson(e))
+            .toList();
+      }
+    }
+    return [];
+  }
+
+  static Future<Factura?> getFacturaDetalle(String id) async {
+    final url = Uri.parse('$baseUrl/facturas/$id');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true && data['factura'] != null) {
+        return Factura.fromJson(data['factura']);
+      }
+    }
+    return null;
+  }
+
+  // ========== MÓDULO V: ESTADÍSTICAS ==========
+  static Future<Map<String, dynamic>?> getEstadisticas() async {
+    final url = Uri.parse('$baseUrl/estadisticas');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true) {
+        return data;
       }
     }
     return null;
