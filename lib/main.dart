@@ -15,7 +15,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Facturación App',
       theme: ThemeData(primarySwatch: Colors.blue),
-      home: const SplashScreen(), // Pantalla temporal para verificar sesión
+      home: const SplashScreen(),
     );
   }
 }
@@ -39,13 +39,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (token != null && token.isNotEmpty) {
-      // Hay sesión guardada, ir a Home
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const HomeScreen()),
       );
     } else {
-      // No hay sesión, ir a Login
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const LoginScreen()),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../api/api_service.dart';
 import 'home_screen.dart';
+import 'registro_screen.dart';
+import 'recuperar_clave_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -39,9 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Colores corporativos (puedes cambiarlos por los de tu equipo)
-    const Color colorPrimario = Color(0xFF1A237E); // Azul oscuro
-    const Color colorSecundario = Color(0xFF0D47A1); // Azul medio
+    const Color colorPrimario = Color(0xFF1A237E);
+    const Color colorSecundario = Color(0xFF0D47A1);
 
     return Scaffold(
       body: Container(
@@ -65,7 +66,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Ícono o logo representativo
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -89,12 +89,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Ingresa a tu cuenta',
+                      'Oviel Josue Segura Alcantara',
                       style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                     ),
                     const SizedBox(height: 32),
-
-                    // Campo de correo
                     TextField(
                       controller: _correoController,
                       keyboardType: TextInputType.emailAddress,
@@ -109,8 +107,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
-                    // Campo de clave
                     TextField(
                       controller: _claveController,
                       obscureText: true,
@@ -125,8 +121,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-
-                    // Botón de login
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -154,6 +148,34 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: TextStyle(fontSize: 16),
                               ),
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RegistroScreen(),
+                              ),
+                            );
+                          },
+                          child: const Text('Crear cuenta'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RecuperarClaveScreen(),
+                              ),
+                            );
+                          },
+                          child: const Text('¿Olvidaste tu clave?'),
+                        ),
+                      ],
                     ),
                   ],
                 ),

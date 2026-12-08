@@ -3,13 +3,12 @@ import 'package:http/http.dart' as http;
 import '../utils/session_manager.dart';
 
 class ApiService {
-  // ⚠️ CAMBIA ESTO por la matrícula real del capitán del equipo
-  static const String matriculaCapitan = '20240000';
+  // Matrícula del capitán del equipo
+  static const String matriculaCapitan = '2022-0122';
   static const String baseUrl = 'https://factura.ia3x.com/apix';
 
   // Login: devuelve el token si es exitoso, o null si falla
   static Future<String?> login(String correo, String clave) async {
-    // Guardamos la matrícula para usarla en el header
     await SessionManager.saveMatricula(matriculaCapitan);
 
     final url = Uri.parse('$baseUrl/auth/login');
@@ -17,7 +16,7 @@ class ApiService {
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': matriculaCapitan, // Antes del login va la matrícula
+        'Authorization': matriculaCapitan,
       },
       body: jsonEncode({'correo': correo, 'clave': clave}),
     );
@@ -30,8 +29,65 @@ class ApiService {
         return token;
       }
     }
-    // Si falla, devolvemos null (luego mejoraremos el manejo de errores)
     return null;
+  }
+
+  // Registro de usuario
+  static Future<Map<String, dynamic>> registro(
+    String correo,
+    String clave,
+    String nombre,
+  ) async {
+    final url = Uri.parse('$baseUrl/usuarios');
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': matriculaCapitan,
+      },
+      body: jsonEncode({'correo': correo, 'clave': clave, 'nombre': nombre}),
+    );
+    return jsonDecode(response.body);
+  }
+
+  // Recuperar clave (solicita clave temporal)
+  static Future<Map<String, dynamic>> recuperarClave(String correo) async {
+    final url = Uri.parse('$baseUrl/auth/reset');
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': matriculaCapitan,
+      },
+      body: jsonEncode({'correo': correo}),
+    );
+    return jsonDecode(response.body);
+  }
+
+  // Cambiar clave (requiere token)
+  static Future<Map<String, dynamic>> cambiarClave(
+    String claveActual,
+    String claveNueva,
+  ) async {
+    final url = Uri.parse('$baseUrl/auth/cambiar-clave');
+    final headers = await getAuthHeaders();
+    final response = await http.post(
+      url,
+      headers: headers,
+      body: jsonEncode({
+        'clave_actual': claveActual,
+        'clave_nueva': claveNueva,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
+
+  // Logout
+  static Future<void> logout() async {
+    final url = Uri.parse('$baseUrl/auth/logout');
+    final headers = await getAuthHeaders();
+    await http.post(url, headers: headers);
+    await SessionManager.clearSession();
   }
 
   // Helper para futuras llamadas autenticadas
@@ -39,9 +95,7 @@ class ApiService {
     final token = await SessionManager.getToken();
     return {
       'Content-Type': 'application/json',
-      'Authorization':
-          token ??
-          matriculaCapitan, // Si hay token, lo usa; si no, la matrícula
+      'Authorization': token ?? matriculaCapitan,
     };
   }
 }
