@@ -57,10 +57,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Función para navegar y recargar al volver
   Future<void> _navegarYRecargar(Widget pantalla) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
-    _cargarEstadisticas(); // Recarga al volver
+    _cargarEstadisticas();
   }
 
   @override
@@ -102,20 +101,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   CircleAvatar(
                     backgroundColor: Colors.white,
                     radius: 30,
-                    child: Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Color(0xFF1A237E),
-                    ),
+                    child:
+                        Icon(Icons.person, size: 40, color: Color(0xFF1A237E)),
                   ),
                   SizedBox(height: 10),
                   Text(
                     'Oviel Segura',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold),
                   ),
                   Text(
                     'Matrícula: 20220122',
@@ -134,9 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
               title: const Text('Nueva Factura'),
               onTap: () {
                 Navigator.pop(context);
-                _navegarYRecargar(
-                  const NuevaFacturaScreen(),
-                ); // Recarga al volver
+                _navegarYRecargar(const NuevaFacturaScreen());
               },
             ),
             ListTile(
@@ -152,10 +145,8 @@ class _HomeScreenState extends State<HomeScreen> {
               title: const Text('Clientes'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ClientesScreen()),
-                );
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ClientesScreen()));
               },
             ),
             ListTile(
@@ -163,19 +154,15 @@ class _HomeScreenState extends State<HomeScreen> {
               title: const Text('Productos'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProductosScreen()),
-                );
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ProductosScreen()));
               },
             ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text(
-                'Cerrar Sesión',
-                style: TextStyle(color: Colors.red),
-              ),
+              title: const Text('Cerrar Sesión',
+                  style: TextStyle(color: Colors.red)),
               onTap: () => _cerrarSesion(context),
             ),
           ],
@@ -193,7 +180,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
@@ -202,41 +188,32 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: colorPrimario.withOpacity(0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
+                            color: colorPrimario.withOpacity(0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4)),
                       ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Facturado (neto)',
-                          style: TextStyle(color: Colors.white70, fontSize: 14),
-                        ),
+                        const Text('Facturado (neto)',
+                            style:
+                                TextStyle(color: Colors.white70, fontSize: 14)),
+                        const SizedBox(height: 8),
+                        Text('RD\$ ${_totalFacturado.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Text(
-                          'RD\$ ${_totalFacturado.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'ITBIS RD\$ ${_totalItbis.toStringAsFixed(2)} • $_cantidadFacturas facturas',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
+                            'ITBIS RD\$ ${_totalItbis.toStringAsFixed(2)} • $_cantidadFacturas facturas',
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 12)),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-
                   Row(
                     children: [
                       _buildStatCard('RD\$ 0.00', 'Promedio'),
@@ -247,11 +224,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-
-                  const Text(
-                    'Últimos 14 días',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
+                  const Text('Últimos 14 días',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   Container(
                     height: 150,
@@ -261,10 +236,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Center(
-                      child: Text(
-                        'Gráfico (Próximamente)',
-                        style: TextStyle(color: Colors.grey[400]),
-                      ),
+                      child: Text('Gráfico (Próximamente)',
+                          style: TextStyle(color: Colors.grey[400])),
                     ),
                   ),
                 ],
@@ -283,15 +256,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Column(
           children: [
-            Text(
-              value,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
+            Text(value,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-            ),
+            Text(label,
+                style: TextStyle(fontSize: 12, color: Colors.grey[600])),
           ],
         ),
       ),

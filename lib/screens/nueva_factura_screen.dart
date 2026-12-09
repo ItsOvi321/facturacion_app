@@ -41,18 +41,23 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
 
   void _agregarProducto(Producto producto) {
     setState(() {
-      final existente = _items.indexWhere(
-        (i) => i['producto_id'] == producto.id,
-      );
+      final existente =
+          _items.indexWhere((i) => i['producto_id'] == producto.id);
       if (existente >= 0) {
         _items[existente]['cantidad'] =
             (_items[existente]['cantidad'] as int) + 1;
       } else {
+        // Sacamos el ITBIS del precio para enviar la base imponible al API
+        double precioBase = producto.precio;
+        if (producto.tasaItbis > 0) {
+          precioBase = producto.precio / (1 + (producto.tasaItbis / 100));
+        }
+
         _items.add({
           'producto_id': producto.id,
           'cantidad': 1,
           'descripcion': producto.nombre,
-          'precio_unitario': producto.precio,
+          'precio_unitario': precioBase,
           'tasa_itbis': producto.tasaItbis,
         });
       }
@@ -65,12 +70,12 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
       setState(() => _totales = null);
       return;
     }
-    final resultado = await ApiService.calcularFactura(
-      tipoEcf: _tipoEcf,
-      items: _items,
-    );
+    final resultado =
+        await ApiService.calcularFactura(tipoEcf: _tipoEcf, items: _items);
     if (resultado['ok'] == true) {
       setState(() => _totales = resultado['totales'] ?? resultado);
+    } else {
+      setState(() => _totales = null);
     }
   }
 
@@ -125,8 +130,7 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
     if (resultado['ok'] == true && resultado['factura'] != null) {
       final facturaId = resultado['factura']['id']?.toString() ?? '';
       setState(
-        () => _resultadoEmision = 'Factura enviada. Consultando estado...',
-      );
+          () => _resultadoEmision = 'Factura enviada. Consultando estado...');
       await _consultarEstadoHastaFinal(facturaId);
     } else {
       setState(() {
@@ -189,13 +193,9 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
                     ),
                     items: const [
                       DropdownMenuItem(
-                        value: '31',
-                        child: Text('31 - Crédito Fiscal'),
-                      ),
+                          value: '31', child: Text('31 - Crédito Fiscal')),
                       DropdownMenuItem(
-                        value: '32',
-                        child: Text('32 - Consumo'),
-                      ),
+                          value: '32', child: Text('32 - Consumo')),
                     ],
                     onChanged: (v) => setState(() => _tipoEcf = v!),
                   ),
@@ -206,62 +206,45 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
                       border: OutlineInputBorder(),
                     ),
                     items: _clientes
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(
-                              '${c.nombre}${c.rnc != null ? ' - ${c.rnc}' : ''}',
-                            ),
-                          ),
-                        )
+                        .map((c) => DropdownMenuItem(
+                              value: c,
+                              child: Text(
+                                  '${c.nombre}${c.rnc != null ? ' - ${c.rnc}' : ''}'),
+                            ))
                         .toList(),
                     onChanged: (v) => setState(() => _clienteSeleccionado = v),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Productos',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
+                  const Text('Productos',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     children: _productos
-                        .map(
-                          (p) => ActionChip(
-                            label: Text(
-                              '${p.nombre} (${_formatoMoneda.format(p.precio)})',
-                            ),
-                            onPressed: () => _agregarProducto(p),
-                          ),
-                        )
+                        .map((p) => ActionChip(
+                              label: Text(
+                                  '${p.nombre} (${_formatoMoneda.format(p.precio)})'),
+                              onPressed: () => _agregarProducto(p),
+                            ))
                         .toList(),
                   ),
                   const SizedBox(height: 16),
                   if (_items.isNotEmpty) ...[
-                    const Text(
-                      'Items agregados',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    const Text('Items agregados',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    ..._items.map(
-                      (item) => Card(
-                        child: ListTile(
-                          title: Text(item['descripcion'] ?? ''),
-                          subtitle: Text(
-                            'Cantidad: ${item['cantidad']} x ${_formatoMoneda.format(item['precio_unitario'])}',
+                    ..._items.map((item) => Card(
+                          child: ListTile(
+                            title: Text(item['descripcion'] ?? ''),
+                            subtitle: Text(
+                                'Cantidad: ${item['cantidad']} x ${_formatoMoneda.format(item['precio_unitario'])}'),
+                            trailing: Text(_formatoMoneda.format(
+                                (item['cantidad'] as int) *
+                                    (item['precio_unitario'] as num))),
                           ),
-                          trailing: Text(
-                            _formatoMoneda.format(
-                              (item['cantidad'] as int) *
-                                  (item['precio_unitario'] as num),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                        )),
                   ],
                   if (_totales != null) ...[
                     const SizedBox(height: 16),
@@ -272,18 +255,13 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
                         child: Column(
                           children: [
                             Text(
-                              'Subtotal: ${_formatoMoneda.format((_totales!['subtotal'] as num?)?.toDouble() ?? 0)}',
-                            ),
+                                'Subtotal: ${_formatoMoneda.format((_totales!['subtotal'] as num?)?.toDouble() ?? 0)}'),
                             Text(
-                              'ITBIS: ${_formatoMoneda.format((_totales!['itbis'] as num?)?.toDouble() ?? 0)}',
-                            ),
+                                'ITBIS: ${_formatoMoneda.format((_totales!['itbis'] as num?)?.toDouble() ?? 0)}'),
                             Text(
-                              'Total: ${_formatoMoneda.format((_totales!['total'] as num?)?.toDouble() ?? 0)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
+                                'Total: ${_formatoMoneda.format((_totales!['total'] as num?)?.toDouble() ?? 0)}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 18)),
                           ],
                         ),
                       ),
@@ -299,8 +277,7 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
                         backgroundColor: colorPrimario,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       child: _emitiendo
                           ? const CircularProgressIndicator(color: Colors.white)
