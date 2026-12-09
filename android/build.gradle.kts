@@ -19,8 +19,8 @@ pluginManagement {
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "8.7.0" apply false
-    // ACTUALIZAMOS KOTLIN A LA VERSIÓN 2.4.20 REQUERIDA POR FLUTTER 3.50+
-    id("org.jetbrains.kotlin.android") version "2.4.20" apply false
+    // Usamos la versión de Kotlin que Flutter recomienda para no romper el compilador
+    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
 }
 
 include(":app")
