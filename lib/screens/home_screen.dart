@@ -30,7 +30,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _cargarEstadisticas() async {
-    setState(() => _cargando = true);
+    // Solo mostramos el spinner completo si es la primera carga
+    if (_totalFacturado == 0.0 && _cantidadFacturas == 0) {
+      setState(() => _cargando = true);
+    }
+
     final stats = await ApiService.getEstadisticas();
 
     if (stats != null && stats['totales'] != null) {
@@ -57,8 +61,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Navegación con recarga asegurada y tiempo de espera para el servidor
   Future<void> _navegarYRecargar(Widget pantalla) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
+
+    // Esperamos 2 segundos para dar tiempo a que el API actualice las estadísticas
+    await Future.delayed(const Duration(seconds: 2));
+
+    // Recargamos los datos del Dashboard
     _cargarEstadisticas();
   }
 
