@@ -17,6 +17,7 @@ dependencies:
   syncfusion_flutter_pdfviewer: ^27.1.48
   fl_chart: ^0.69.0
   share_plus: ^10.1.2
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -29,9 +30,11 @@ flutter:
   assets:
     - assets/ovi.png
 
-# CONFIGURACIÓN PARA EL ICONO DE LA APP (apuntando a ovi.png)
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/ovi.png"
   min_sdk_android: 21
+  # Añade estas líneas para Android moderno
+  adaptive_icon_background: "#FFFFFF"   # Fondo blanco (puedes cambiarlo)
+  adaptive_icon_foreground: "assets/ovi.png"

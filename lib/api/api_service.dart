@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../utils/session_manager.dart';
 import '../models/cliente.dart';
@@ -324,5 +325,37 @@ class ApiService {
       }
     }
     return null;
+  }
+
+  // ========== MÓDULO VI: ADJUNTAR FOTO A FACTURA ==========
+  static Future<Map<String, dynamic>> adjuntarFotoFactura(
+      String facturaId, File file) async {
+    final url = Uri.parse('$baseUrl/facturas/$facturaId/adjuntos');
+    final headers = await getAuthHeaders();
+    // Quitamos el Content-Type para que http ponga el multipart automáticamente
+    headers.remove('Content-Type');
+
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll(headers);
+    request.files.add(await http.MultipartFile.fromPath('archivo', file.path));
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    return jsonDecode(response.body);
+  }
+
+  // ========== MÓDULO VII: NOTICIAS ==========
+  static Future<List<Map<String, dynamic>>> getNoticias() async {
+    final url = Uri.parse('$baseUrl/noticias');
+    final headers = await getAuthHeaders();
+    final response = await http.get(url, headers: headers);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['ok'] == true && data['noticias'] != null) {
+        return (data['noticias'] as List).cast<Map<String, dynamic>>();
+      }
+    }
+    return [];
   }
 }

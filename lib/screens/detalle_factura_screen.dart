@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import '../api/api_service.dart';
 import '../models/factura.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +22,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
   Factura? _factura;
   bool _cargando = true;
   bool _cargandoPdf = false;
+  bool _subiendoFoto = false;
 
   Uint8List? _pdfBytes;
   bool _mostrandoPdf = false;
@@ -79,6 +83,33 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
     }
   }
 
+  Future<void> _adjuntarFoto() async {
+    final picker = ImagePicker();
+    final XFile? photo = await picker.pickImage(source: ImageSource.gallery);
+
+    if (photo == null) return;
+
+    setState(() => _subiendoFoto = true);
+
+    final resultado = await ApiService.adjuntarFotoFactura(
+      widget.facturaId,
+      File(photo.path),
+    );
+
+    setState(() => _subiendoFoto = false);
+
+    if (resultado['ok'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto adjuntada exitosamente')),
+      );
+      _cargarDetalle();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(resultado['error'] ?? 'Error al adjuntar foto')),
+      );
+    }
+  }
+
   Future<void> _abrirMapa() async {
     if (_factura?.latitud == null || _factura?.longitud == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -95,18 +126,22 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo abrir el mapa.')),
-        );
-      }
     }
+  }
+
+  Future<void> _compartir() async {
+    if (_factura == null) return;
+
+    final texto = 'Factura ${_factura!.encf ?? _factura!.id}\n'
+        'Cliente: ${_factura!.clienteNombre}\n'
+        'Total: ${formatoMoneda.format(_factura!.total)}\n'
+        'Estado DGII: ${_factura!.estado.toUpperCase()}';
+
+    await Share.share(texto);
   }
 
   @override
   Widget build(BuildContext context) {
-    // VISOR DE PDF (Usando Syncfusion, funciona en Web y Android)
     if (_mostrandoPdf && _pdfBytes != null) {
       return Scaffold(
         appBar: AppBar(
@@ -122,12 +157,17 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
       );
     }
 
-    // DETALLE DE LA FACTURA
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalle de Factura'),
         backgroundColor: const Color(0xFF1A237E),
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: _compartir,
+          ),
+        ],
       ),
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
@@ -185,7 +225,28 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 50,
+                        child: ElevatedButton.icon(
+                          onPressed: _subiendoFoto ? null : _adjuntarFoto,
+                          icon: _subiendoFoto
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.camera_alt),
+                          label: Text(_subiendoFoto
+                              ? 'Subiendo...'
+                              : 'Adjuntar Foto a Factura'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue[700],
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       SizedBox(
                         height: 50,
                         child: OutlinedButton.icon(

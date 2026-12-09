@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart'; // NUEVA LIBRERÍA
+import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../api/api_service.dart';
 import 'login_screen.dart';
@@ -8,6 +8,7 @@ import 'nueva_factura_screen.dart';
 import 'mis_facturas_screen.dart';
 import 'clientes_screen.dart';
 import 'productos_screen.dart';
+import 'noticias_screen.dart'; // NUEVO IMPORT
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -26,7 +27,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int _cantidadClientes = 0;
   int _cantidadProductos = 0;
 
-  // Datos para el gráfico
   List<FlSpot> _spots = [];
   final formatoMoneda = NumberFormat.currency(locale: 'es_DO', symbol: 'RD\$');
 
@@ -70,9 +70,6 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
 
-      // Lógica para el gráfico (si el API devuelve un arreglo de días)
-      // Como no sabemos el nombre exacto, generamos datos de prueba si viene vacío
-      // para que el gráfico no se vea vacío.
       setState(() {
         _spots = [
           const FlSpot(1, 10),
@@ -111,7 +108,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Cálculo del promedio
     double promedio =
         _cantidadFacturas > 0 ? _totalFacturado / _cantidadFacturas : 0.0;
 
@@ -209,6 +205,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     MaterialPageRoute(builder: (_) => const ProductosScreen()));
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.newspaper), // NUEVO ITEM
+              title: const Text('Noticias'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const NoticiasScreen()));
+              },
+            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
@@ -231,8 +236,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-
-                  // Tarjeta Azul (Facturado Neto)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
@@ -267,8 +270,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // Tarjetas de Estadísticas (con Promedio Calculado)
                   Row(
                     children: [
                       _buildStatCard(
@@ -280,8 +281,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-
-                  // Gráfico de Facturación
                   const Text('Últimos 14 días',
                       style:
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
