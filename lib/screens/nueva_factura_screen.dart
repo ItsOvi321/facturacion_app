@@ -72,8 +72,32 @@ class _NuevaFacturaScreenState extends State<NuevaFacturaScreen> {
     }
     final resultado =
         await ApiService.calcularFactura(tipoEcf: _tipoEcf, items: _items);
+
     if (resultado['ok'] == true) {
-      setState(() => _totales = resultado['totales'] ?? resultado);
+      // CORRECCIÓN DEL ERROR: Usamos 'as Map<String, dynamic>?' para forzar el tipo correcto
+      Map<String, dynamic>? t = resultado['totales'] as Map<String, dynamic>? ??
+          resultado['data'] as Map<String, dynamic>? ??
+          resultado;
+
+      // Si el API no nos da los totales, los calculamos nosotros matemáticamente
+      if (t['total'] == null && t['subtotal'] == null) {
+        double subtotal = 0;
+        double itbis = 0;
+        for (var item in _items) {
+          double base = (item['precio_unitario'] as num).toDouble();
+          int cant = item['cantidad'] as int;
+          double tasa = (item['tasa_itbis'] as num).toDouble();
+
+          subtotal += base * cant;
+          itbis += (base * cant) * (tasa / 100);
+        }
+        t = {
+          'subtotal': subtotal,
+          'itbis': itbis,
+          'total': subtotal + itbis,
+        };
+      }
+      setState(() => _totales = t);
     } else {
       setState(() => _totales = null);
     }

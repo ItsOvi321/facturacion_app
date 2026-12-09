@@ -1,8 +1,10 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart'; // Para ver PDF en pantalla
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:html' as html; // Para abrir el PDF en la web
 import '../api/api_service.dart';
 import '../models/factura.dart';
 import 'package:intl/intl.dart';
@@ -20,7 +22,6 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
   bool _cargando = true;
   bool _cargandoPdf = false;
 
-  // Variables para el visor de PDF
   Uint8List? _pdfBytes;
   bool _mostrandoPdf = false;
 
@@ -53,8 +54,6 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
 
     try {
       final token = await ApiService.getAuthHeaders();
-
-      // Hacemos la llamada exacta que viste en la captura
       final response = await http.get(
         Uri.parse(_factura!.pdfUrl!),
         headers: {
@@ -64,12 +63,21 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
       );
 
       if (response.statusCode == 200) {
-        // Guardamos los bytes del PDF en memoria
-        setState(() {
-          _pdfBytes = response.bodyBytes;
-          _mostrandoPdf = true; // Mostramos el visor
-          _cargandoPdf = false;
-        });
+        if (kIsWeb) {
+          // SOLUCIÓN WEB: Crear un Blob y abrirlo en una nueva pestaña
+          final blob = html.Blob([response.bodyBytes], 'application/pdf');
+          final url = html.Url.createObjectUrlFromBlob(blob);
+          html.window.open(url, '_blank');
+          html.Url.revokeObjectUrl(url);
+          setState(() => _cargandoPdf = false);
+        } else {
+          // SOLUCIÓN MÓVIL: Mostrar visor nativo
+          setState(() {
+            _pdfBytes = response.bodyBytes;
+            _mostrandoPdf = true;
+            _cargandoPdf = false;
+          });
+        }
       } else {
         throw Exception('Error del servidor: ${response.statusCode}');
       }
@@ -91,7 +99,6 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
       );
       return;
     }
-
     final lat = _factura!.latitud!;
     final lng = _factura!.longitud!;
     final url =
@@ -99,32 +106,12 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo abrir el mapa.')),
-        );
-      }
-    }
-  }
-
-  Future<void> _compartir() async {
-    final texto =
-        'Factura ${_factura?.encf} por un total de ${formatoMoneda.format(_factura?.total ?? 0)}.';
-    final url = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(texto)}');
-    if (!await launchUrl(url)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('WhatsApp no está instalado')),
-        );
-      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // VISTA 1: VISOR DE PDF (Si ya se descargó)
-    if (_mostrandoPdf && _pdfBytes != null) {
+    if (_mostrandoPdf && _pdfBytes != null && !kIsWeb) {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Visor de PDF'),
@@ -132,30 +119,18 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
           foregroundColor: Colors.white,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            onPressed: () =>
-                setState(() => _mostrandoPdf = false), // Volver al detalle
+            onPressed: () => setState(() => _mostrandoPdf = false),
           ),
         ),
-        body: SfPdfViewer.memory(
-          _pdfBytes!,
-          canShowScrollHead: false,
-        ),
+        body: SfPdfViewer.memory(_pdfBytes!),
       );
     }
 
-    // VISTA 2: DETALLE DE LA FACTURA (Carga inicial)
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalle de Factura'),
         backgroundColor: const Color(0xFF1A237E),
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: _compartir,
-            tooltip: 'Compartir',
-          ),
-        ],
       ),
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
@@ -181,10 +156,6 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
                                       : Colors.orange,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              if (_factura!.mensajeDgii != null)
-                                Text(_factura!.mensajeDgii!,
-                                    textAlign: TextAlign.center),
                             ],
                           ),
                         ),
@@ -210,8 +181,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
                               : const Icon(Icons.picture_as_pdf),
-                          label:
-                              Text(_cargandoPdf ? 'Descargando...' : 'Ver PDF'),
+                          label: Text(_cargandoPdf ? 'Cargando...' : 'Ver PDF'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.red[700],
                             foregroundColor: Colors.white,

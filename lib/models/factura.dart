@@ -26,12 +26,23 @@ class Factura {
   });
 
   factory Factura.fromJson(Map<String, dynamic> json) {
+    // 1. Buscar el estado
     String estadoStr = 'desconocido';
     if (json['estado'] != null)
       estadoStr = json['estado'].toString();
     else if (json['estado_dgii'] != null)
       estadoStr = json['estado_dgii'].toString();
-    else if (json['dgii'] != null) estadoStr = json['dgii'].toString();
+
+    // 2. Buscar el nombre del cliente (puede venir como objeto o string)
+    String nombreCliente = 'Consumidor Final';
+    if (json['cliente'] != null && json['cliente'] is Map) {
+      final c = json['cliente'];
+      nombreCliente = c['razon_social']?.toString() ??
+          c['nombre']?.toString() ??
+          'Sin Nombre';
+    } else if (json['receptor'] != null) {
+      nombreCliente = json['receptor'].toString();
+    }
 
     return Factura(
       id: json['id']?.toString() ?? '',
@@ -41,15 +52,11 @@ class Factura {
       esFinal: json['es_final'] == true ||
           estadoStr.toLowerCase().contains('aceptado'),
       mensajeDgii: json['mensaje']?.toString(),
-      pdfUrl: json['pdf_url']?.toString() ??
-          json['pdf']?.toString() ??
-          json['enlace_pdf']?.toString(),
+      pdfUrl: json['pdf_url']?.toString() ?? json['pdf']?.toString(),
       fecha: json['fecha'] != null
           ? DateTime.tryParse(json['fecha'].toString())
           : null,
-      clienteNombre: json['cliente_nombre']?.toString() ??
-          json['receptor']?.toString() ??
-          'Consumidor Final',
+      clienteNombre: nombreCliente,
       latitud: (json['latitud'] as num?)?.toDouble(),
       longitud: (json['longitud'] as num?)?.toDouble(),
     );

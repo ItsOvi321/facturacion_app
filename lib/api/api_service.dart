@@ -254,10 +254,11 @@ class ApiService {
     final url = Uri.parse('$baseUrl/estadisticas');
     final headers = await getAuthHeaders();
     final response = await http.get(url, headers: headers);
+
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       if (data['ok'] == true) {
-        return data;
+        return data; // Retorna todo para que el Home busque los datos
       }
     }
     return null;

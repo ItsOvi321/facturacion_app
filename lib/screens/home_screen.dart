@@ -22,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   double _totalItbis = 0.0;
   int _cantidadFacturas = 0;
   int _cantidadClientes = 0;
+  int _cantidadProductos = 0; // NUEVA VARIABLE
 
   @override
   void initState() {
@@ -30,25 +31,46 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _cargarEstadisticas() async {
-    // Solo mostramos el spinner completo si es la primera carga
     if (_totalFacturado == 0.0 && _cantidadFacturas == 0) {
       setState(() => _cargando = true);
     }
 
+    // 1. Estadísticas de facturación
     final stats = await ApiService.getEstadisticas();
+    if (stats != null) {
+      Map<String, dynamic>? totales;
+      if (stats['totales'] != null && stats['totales'] is Map) {
+        totales = stats['totales'] as Map<String, dynamic>;
+      } else if (stats['resumen'] != null && stats['resumen'] is Map) {
+        totales = stats['resumen'] as Map<String, dynamic>;
+      } else if (stats['data'] != null && stats['data'] is Map) {
+        totales = stats['data'] as Map<String, dynamic>;
+      } else {
+        totales = stats;
+      }
 
-    if (stats != null && stats['totales'] != null) {
-      setState(() {
-        _totalFacturado =
-            (stats['totales']['total_facturado'] as num?)?.toDouble() ?? 0.0;
-        _totalItbis =
-            (stats['totales']['total_itbis'] as num?)?.toDouble() ?? 0.0;
-        _cantidadFacturas =
-            (stats['totales']['cantidad_facturas'] as num?)?.toInt() ?? 0;
-        _cantidadClientes =
-            (stats['totales']['cantidad_clientes'] as num?)?.toInt() ?? 0;
-      });
+      if (totales != null) {
+        setState(() {
+          _totalFacturado =
+              (totales!['total_facturado'] ?? totales['total'] ?? 0).toDouble();
+          _totalItbis =
+              (totales['total_itbis'] ?? totales['itbis'] ?? 0).toDouble();
+          _cantidadFacturas =
+              (totales['cantidad_facturas'] ?? totales['facturas'] ?? 0)
+                  .toInt();
+          _cantidadClientes =
+              (totales['cantidad_clientes'] ?? totales['clientes'] ?? 0)
+                  .toInt();
+        });
+      }
     }
+
+    // 2. Contar productos
+    final productos = await ApiService.getProductos();
+    setState(() {
+      _cantidadProductos = productos.length;
+    });
+
     setState(() => _cargando = false);
   }
 
@@ -61,14 +83,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Navegación con recarga asegurada y tiempo de espera para el servidor
   Future<void> _navegarYRecargar(Widget pantalla) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
-
-    // Esperamos 2 segundos para dar tiempo a que el API actualice las estadísticas
-    await Future.delayed(const Duration(seconds: 2));
-
-    // Recargamos los datos del Dashboard
+    await Future.delayed(const Duration(seconds: 1));
     _cargarEstadisticas();
   }
 
@@ -230,7 +247,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 8),
                       _buildStatCard('$_cantidadClientes', 'Clientes'),
                       const SizedBox(width: 8),
-                      _buildStatCard('0', 'Productos'),
+                      _buildStatCard(
+                          '$_cantidadProductos', 'Productos'), // DINÁMICO
                     ],
                   ),
                   const SizedBox(height: 24),
