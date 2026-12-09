@@ -150,6 +150,37 @@ class ApiService {
     return jsonDecode(response.body);
   }
 
+  static Future<Map<String, dynamic>> editarCliente({
+    required String id,
+    required String nombre,
+    required String rnc,
+    String? correo,
+  }) async {
+    final url = Uri.parse('$baseUrl/clientes/$id');
+    final headers = await getAuthHeaders();
+    final response = await http.put(
+      url,
+      headers: headers,
+      body: jsonEncode({
+        'nombre': nombre,
+        'rnc': rnc,
+        if (correo != null && correo.isNotEmpty) 'correo': correo,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<bool> eliminarCliente(String id) async {
+    final url = Uri.parse('$baseUrl/clientes/$id');
+    final headers = await getAuthHeaders();
+    final response = await http.delete(url, headers: headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['ok'] == true;
+    }
+    return false;
+  }
+
   static Future<Map<String, dynamic>> crearProducto({
     required String nombre,
     required double precio,
@@ -167,6 +198,37 @@ class ApiService {
       }),
     );
     return jsonDecode(response.body);
+  }
+
+  static Future<Map<String, dynamic>> editarProducto({
+    required String id,
+    required String nombre,
+    required double precio,
+    double tasaItbis = 18.0,
+  }) async {
+    final url = Uri.parse('$baseUrl/productos/$id');
+    final headers = await getAuthHeaders();
+    final response = await http.put(
+      url,
+      headers: headers,
+      body: jsonEncode({
+        'nombre': nombre,
+        'precio': precio,
+        'tasa_itbis': tasaItbis,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<bool> eliminarProducto(String id) async {
+    final url = Uri.parse('$baseUrl/productos/$id');
+    final headers = await getAuthHeaders();
+    final response = await http.delete(url, headers: headers);
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['ok'] == true;
+    }
+    return false;
   }
 
   // ========== MÓDULO III: FACTURAS ==========
@@ -258,7 +320,7 @@ class ApiService {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       if (data['ok'] == true) {
-        return data; // Retorna todo para que el Home busque los datos
+        return data;
       }
     }
     return null;

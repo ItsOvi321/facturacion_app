@@ -11,12 +11,21 @@ class ClientesScreen extends StatefulWidget {
 
 class _ClientesScreenState extends State<ClientesScreen> {
   List<Cliente> _clientes = [];
+  List<Cliente> _clientesFiltrados = [];
   bool _cargando = true;
+  final _busquedaController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _cargarClientes();
+    _busquedaController.addListener(_filtrarClientes);
+  }
+
+  @override
+  void dispose() {
+    _busquedaController.dispose();
+    super.dispose();
   }
 
   Future<void> _cargarClientes() async {
@@ -24,14 +33,25 @@ class _ClientesScreenState extends State<ClientesScreen> {
     final clientes = await ApiService.getClientes();
     setState(() {
       _clientes = clientes;
+      _clientesFiltrados = clientes;
       _cargando = false;
     });
   }
 
-  void _mostrarFormularioCrear() {
-    final nombreCtrl = TextEditingController();
-    final rncCtrl = TextEditingController();
-    final correoCtrl = TextEditingController();
+  void _filtrarClientes() {
+    final query = _busquedaController.text.toLowerCase();
+    setState(() {
+      _clientesFiltrados = _clientes.where((c) {
+        return c.nombre.toLowerCase().contains(query) ||
+            (c.rnc?.toLowerCase().contains(query) ?? false);
+      }).toList();
+    });
+  }
+
+  void _mostrarFormulario({Cliente? cliente}) {
+    final nombreCtrl = TextEditingController(text: cliente?.nombre ?? '');
+    final rncCtrl = TextEditingController(text: cliente?.rnc ?? '');
+    final correoCtrl = TextEditingController(text: cliente?.correo ?? '');
     bool guardando = false;
 
     showDialog(
@@ -39,7 +59,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setStateDialog) {
           return AlertDialog(
-            title: const Text('Nuevo Cliente'),
+            title: Text(cliente == null ? 'Nuevo Cliente' : 'Editar Cliente'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -47,39 +67,47 @@ class _ClientesScreenState extends State<ClientesScreen> {
                   TextField(
                     controller: nombreCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Nombre / Razón Social',
-                    ),
+                        labelText: 'Nombre / Razón Social'),
                   ),
                   TextField(
                     controller: rncCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'RNC / Cédula',
-                    ),
+                    decoration:
+                        const InputDecoration(labelText: 'RNC / Cédula'),
                   ),
                   TextField(
                     controller: correoCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo (opcional)',
-                    ),
+                    decoration:
+                        const InputDecoration(labelText: 'Correo (opcional)'),
                   ),
                 ],
               ),
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancelar'),
-              ),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancelar')),
               ElevatedButton(
                 onPressed: guardando
                     ? null
                     : () async {
                         setStateDialog(() => guardando = true);
-                        final res = await ApiService.crearCliente(
-                          nombre: nombreCtrl.text.trim(),
-                          rnc: rncCtrl.text.trim(),
-                          correo: correoCtrl.text.trim(),
-                        );
+
+                        Map<String, dynamic> res;
+                        if (cliente == null) {
+                          res = await ApiService.crearCliente(
+                            nombre: nombreCtrl.text.trim(),
+                            rnc: rncCtrl.text.trim(),
+                            correo: correoCtrl.text.trim(),
+                          );
+                        } else {
+                          res = await ApiService.editarCliente(
+                            id: cliente.id,
+                            nombre: nombreCtrl.text.trim(),
+                            rnc: rncCtrl.text.trim(),
+                            correo: correoCtrl.text.trim(),
+                          );
+                        }
+
                         if (res['ok'] == true) {
                           if (context.mounted) Navigator.pop(context);
                           _cargarClientes();
@@ -87,8 +115,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(res['error'] ?? 'Error al crear'),
-                              ),
+                                  content:
+                                      Text(res['error'] ?? 'Error al guardar')),
                             );
                           }
                         }
@@ -98,13 +126,45 @@ class _ClientesScreenState extends State<ClientesScreen> {
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Guardar'),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _confirmarEliminar(Cliente cliente) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar Cliente'),
+        content: Text('¿Estás seguro de eliminar a ${cliente.nombre}?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              final ok = await ApiService.eliminarCliente(cliente.id);
+              if (context.mounted) {
+                Navigator.pop(context);
+                if (ok) {
+                  _cargarClientes();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('No se pudo eliminar')),
+                  );
+                }
+              }
+            },
+            child:
+                const Text('Eliminar', style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
   }
@@ -118,27 +178,63 @@ class _ClientesScreenState extends State<ClientesScreen> {
         foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _mostrarFormularioCrear,
+        onPressed: () => _mostrarFormulario(),
         backgroundColor: const Color(0xFF1A237E),
         child: const Icon(Icons.add, color: Colors.white),
       ),
-      body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : _clientes.isEmpty
-          ? const Center(
-              child: Text('No hay clientes. Crea uno con el botón +'),
-            )
-          : ListView.builder(
-              itemCount: _clientes.length,
-              itemBuilder: (context, index) {
-                final c = _clientes[index];
-                return ListTile(
-                  leading: const Icon(Icons.person),
-                  title: Text(c.nombre),
-                  subtitle: Text('RNC: ${c.rnc ?? "N/A"}'),
-                );
-              },
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: TextField(
+              controller: _busquedaController,
+              decoration: InputDecoration(
+                hintText: 'Buscar por nombre o RNC...',
+                prefixIcon: const Icon(Icons.search),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: Colors.white,
+              ),
             ),
+          ),
+          Expanded(
+            child: _cargando
+                ? const Center(child: CircularProgressIndicator())
+                : _clientesFiltrados.isEmpty
+                    ? const Center(
+                        child: Text(
+                            'No hay clientes o no coinciden con la búsqueda.'))
+                    : ListView.builder(
+                        itemCount: _clientesFiltrados.length,
+                        itemBuilder: (context, index) {
+                          final c = _clientesFiltrados[index];
+                          return ListTile(
+                            leading: const Icon(Icons.person),
+                            title: Text(c.nombre),
+                            subtitle: Text('RNC: ${c.rnc ?? "N/A"}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit,
+                                      color: Colors.blue),
+                                  onPressed: () =>
+                                      _mostrarFormulario(cliente: c),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete,
+                                      color: Colors.red),
+                                  onPressed: () => _confirmarEliminar(c),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
     );
   }
 }
