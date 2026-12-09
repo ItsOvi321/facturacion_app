@@ -1,10 +1,8 @@
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'dart:html' as html; // Para abrir el PDF en la web
 import '../api/api_service.dart';
 import '../models/factura.dart';
 import 'package:intl/intl.dart';
@@ -63,21 +61,11 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
       );
 
       if (response.statusCode == 200) {
-        if (kIsWeb) {
-          // SOLUCIÓN WEB: Crear un Blob y abrirlo en una nueva pestaña
-          final blob = html.Blob([response.bodyBytes], 'application/pdf');
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          html.window.open(url, '_blank');
-          html.Url.revokeObjectUrl(url);
-          setState(() => _cargandoPdf = false);
-        } else {
-          // SOLUCIÓN MÓVIL: Mostrar visor nativo
-          setState(() {
-            _pdfBytes = response.bodyBytes;
-            _mostrandoPdf = true;
-            _cargandoPdf = false;
-          });
-        }
+        setState(() {
+          _pdfBytes = response.bodyBytes;
+          _mostrandoPdf = true;
+          _cargandoPdf = false;
+        });
       } else {
         throw Exception('Error del servidor: ${response.statusCode}');
       }
@@ -99,6 +87,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
       );
       return;
     }
+
     final lat = _factura!.latitud!;
     final lng = _factura!.longitud!;
     final url =
@@ -106,12 +95,19 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo abrir el mapa.')),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_mostrandoPdf && _pdfBytes != null && !kIsWeb) {
+    // VISOR DE PDF (Usando Syncfusion, funciona en Web y Android)
+    if (_mostrandoPdf && _pdfBytes != null) {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Visor de PDF'),
@@ -126,6 +122,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
       );
     }
 
+    // DETALLE DE LA FACTURA
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalle de Factura'),
@@ -194,7 +191,7 @@ class _DetalleFacturaScreenState extends State<DetalleFacturaScreen> {
                         child: OutlinedButton.icon(
                           onPressed: _abrirMapa,
                           icon: const Icon(Icons.map),
-                          label: const Text('Ver en Mapa'),
+                          label: const Text('Ver Ubicación GPS'),
                         ),
                       ),
                     ],

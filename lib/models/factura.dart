@@ -26,39 +26,43 @@ class Factura {
   });
 
   factory Factura.fromJson(Map<String, dynamic> json) {
-    // 1. Buscar el estado
+    // 1. Buscar el estado (el API lo envía como 'estado_dgii')
     String estadoStr = 'desconocido';
-    if (json['estado'] != null)
-      estadoStr = json['estado'].toString();
-    else if (json['estado_dgii'] != null)
+    if (json['estado_dgii'] != null)
       estadoStr = json['estado_dgii'].toString();
+    else if (json['estado'] != null) estadoStr = json['estado'].toString();
 
-    // 2. Buscar el nombre del cliente (puede venir como objeto o string)
+    // 2. Buscar el nombre del cliente (viene dentro del objeto 'receptor')
     String nombreCliente = 'Consumidor Final';
-    if (json['cliente'] != null && json['cliente'] is Map) {
-      final c = json['cliente'];
-      nombreCliente = c['razon_social']?.toString() ??
-          c['nombre']?.toString() ??
-          'Sin Nombre';
-    } else if (json['receptor'] != null) {
-      nombreCliente = json['receptor'].toString();
+    if (json['receptor'] != null && json['receptor'] is Map) {
+      final r = json['receptor'];
+      nombreCliente = r['razon_social']?.toString() ?? 'Consumidor Final';
+    }
+
+    // 3. Buscar las coordenadas (vienen dentro del objeto 'ubicacion')
+    double? lat;
+    double? lng;
+    if (json['ubicacion'] != null && json['ubicacion'] is Map) {
+      final u = json['ubicacion'];
+      lat = (u['latitud'] as num?)?.toDouble();
+      lng = (u['longitud'] as num?)?.toDouble();
     }
 
     return Factura(
       id: json['id']?.toString() ?? '',
-      encf: json['encf']?.toString(),
+      encf: json['ncf']?.toString() ??
+          json['encf']?.toString(), // El API usa 'ncf'
       estado: estadoStr,
       total: (json['total'] as num?)?.toDouble() ?? 0.0,
-      esFinal: json['es_final'] == true ||
-          estadoStr.toLowerCase().contains('aceptado'),
-      mensajeDgii: json['mensaje']?.toString(),
-      pdfUrl: json['pdf_url']?.toString() ?? json['pdf']?.toString(),
-      fecha: json['fecha'] != null
-          ? DateTime.tryParse(json['fecha'].toString())
+      esFinal: estadoStr.toLowerCase().contains('aceptado'),
+      mensajeDgii: json['mensaje_dgii']?.toString(),
+      pdfUrl: json['pdf_url']?.toString(),
+      fecha: json['fecha_emision'] != null
+          ? DateTime.tryParse(json['fecha_emision'].toString())
           : null,
       clienteNombre: nombreCliente,
-      latitud: (json['latitud'] as num?)?.toDouble(),
-      longitud: (json['longitud'] as num?)?.toDouble(),
+      latitud: lat,
+      longitud: lng,
     );
   }
 }
