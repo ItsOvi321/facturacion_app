@@ -1,10 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Permisos de ubicación -->
+    <!-- Permisos de ubicación e internet -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- PERMITE ABRIR GOOGLE MAPS Y NAVEGADOR (Android 11+) -->
+    <!-- PERMITE ABRIR GOOGLE MAPS (Android 11+) -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -18,9 +18,9 @@
     </queries>
 
     <application
-        android:label="facturacion_app"
+        android:label="e-Factura ITLA"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/launcher_icon">
         <activity
             android:name=".MainActivity"
             android:exported="true"
